@@ -1,0 +1,9 @@
+{
+  "name": "io.github.mugenjoka1234.session_recorder",
+  "description": "Session Recorder native host \u2014 auto-imports sessions to OS app-data path",
+  "path": "REPLACED_BY_INSTALL_SH",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://cafgdfcfdckmnbmgchdmlkddnlhgeiii/"
+  ]
+}

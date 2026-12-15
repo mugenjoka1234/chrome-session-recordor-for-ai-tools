@@ -1,0 +1,44 @@
+{
+  "name": "session-recorder",
+  "version": "0.1.0-dev",
+  "type": "module",
+  "bin": {
+    "session-recorder": "./cli/index.js"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test test/e2e-smoke.spec.js --headed",
+    "test:server": "node test/test-server.js",
+    "lint": "eslint extension/ extension-tests/ cli/ cli-tests/",
+    "build": "node scripts/build-extension.js",
+    "build:watch": "node scripts/build-extension.js --watch",
+    "cli": "node cli/index.js",
+    "session-recorder": "node cli/index.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@playwright/test": "^1.59.1",
+    "@vitest/ui": "^4.1.12",
+    "esbuild": "^0.28.1",
+    "eslint": "^10.8.0",
+    "globals": "^14.0.0",
+    "jsdom": "^25.0.0",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "env-paths": "^4.0.0",
+    "trash": "^10.1.1",
+    "ws": "^8.21.0"
+  },
+  "description": "Chrome extension + Claude Code plugin that records browser sessions as structured events for AI-powered UX analysis, bug reproduction, and Playwright test generation.",
+  "homepage": "https://github.com/mugenjoka1234/chrome-session-recordor-for-ai-tools#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mugenjoka1234/chrome-session-recordor-for-ai-tools.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mugenjoka1234/chrome-session-recordor-for-ai-tools/issues"
+  },
+  "license": "MIT"
+}

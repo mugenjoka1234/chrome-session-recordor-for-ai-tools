@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Session Recorder",
+  "version": "0.1.0",
+  "description": "Records browser sessions for UX analysis, bug reproduction, and Playwright test generation.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzb8qjTyxVfk0+DeJAetFSVPQpaTYzGUQXNsXWcctg247RJK3dBZ2bfrk9HzIvZNMejkh4hOgW7X60VrFIKxWbKzXHYYMsw3DIgJAalSs/re8eFAS5ohE/cH8rSh2jJc8uyEDJ63SIuu/ZfvbYRJ7KiKDpWP1BxX2By15mGe9Hie0650DKYfcZQiSx2gHpj6UnvvQ2FbRiHSirEOqAdzGBVFNHDj5V/7dhzHlP2ogb6bWogMzZlWDRwa76TzH0pzbJi+AMNvu7hjK2bxfX/R6ADix+iQxsFwGBBXpmdJpHTI1pP82XW6/p6Ok50G+N0yxpiueMOWovEP48RbaG4AWEQIDAQAB",
+  "permissions": ["tabs", "scripting", "storage", "unlimitedStorage", "activeTab", "nativeMessaging", "cookies"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["injected/patches-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "profiles/*.json",
+        "profiles/templates/*.json"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Session Recorder"
+  }
+}

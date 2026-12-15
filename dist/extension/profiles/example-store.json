@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0",
+  "profileVersion": 1,
+  "name": "example-store",
+  "displayName": "Example Store",
+  "extends": "tailwind-generic",
+  "hosts": [
+    "http://localhost:*/*",
+    "http://127.0.0.1:*/*",
+    "https://*.example.com/*",
+    "https://*.dev.example.com/*",
+    "https://*.test.example.com/*"
+  ],
+  "privacy": {
+    "redactQueryParams": [
+      "token",
+      "apiKey",
+      "sid"
+    ],
+    "affectedAccountField": "storeId"
+  },
+  "_notes": "Example profile. Copy profiles/templates/custom.json and set hosts/stateSignals for your own app."
+}

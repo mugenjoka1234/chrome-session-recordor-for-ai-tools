@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Session Recorder — E2E Test Page</title>
+  <style>
+    body { font-family: system-ui; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 1.4rem; color: #1a1a1a; }
+    label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
+    input { width: 100%; padding: 8px; border: 1px solid #d0d0d0; border-radius: 4px;
+            font-size: 14px; box-sizing: border-box; margin-bottom: 12px; }
+    .btn { padding: 8px 16px; background: #1a56db; color: #fff; border: none;
+           border-radius: 4px; cursor: pointer; font-size: 13px; margin-right: 8px; }
+    .btn:hover { background: #1444b8; }
+    .btn-secondary { background: #6b7280; }
+    .btn-secondary:hover { background: #4b5563; }
+    #status { margin-top: 16px; padding: 10px 14px; border-radius: 4px; font-size: 13px;
+              display: none; }
+    #status.success { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+    #status.error   { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+    #status.loading { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; }
+    .page-b { display: none; }
+    nav { margin-bottom: 24px; font-size: 13px; }
+    nav a { color: #1a56db; cursor: pointer; text-decoration: underline; margin-right: 12px; }
+    .scroll-zone { height: 800px; background: linear-gradient(to bottom, #f9fafb, #e5e7eb);
+                   border-radius: 8px; display: flex; align-items: center; justify-content: center;
+                   font-size: 13px; color: #9ca3af; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+  <h1>Product Form (Session Recorder Test)</h1>
+
+  <nav>
+    <a id="nav-form" onclick="showPage('form')">Product Form</a>
+    <a id="nav-orders" onclick="showPage('orders')">Orders</a>
+  </nav>
+
+  <!-- Page A: Form -->
+  <div id="page-form">
+    <form id="product-form" novalidate>
+      <label for="product-name">Product name</label>
+      <input type="text" id="product-name" data-testid="product-name-input"
+             placeholder="e.g. Blue Widget" autocomplete="off">
+
+      <label for="sku">SKU</label>
+      <input type="text" id="sku" data-testid="sku-input" placeholder="e.g. BW-001">
+
+      <label for="price">Price</label>
+      <input type="number" id="price" data-testid="price-input" placeholder="9.99" step="0.01">
+
+      <button type="submit" class="btn" data-testid="save-btn">Save Product</button>
+      <button type="button" class="btn btn-secondary" id="cancel-btn">Cancel</button>
+    </form>
+
+    <div id="status"></div>
+    <div class="scroll-zone">↓ Scroll down to test scroll capture</div>
+  </div>
+
+  <!-- Page B: Orders (SPA navigate target) -->
+  <div id="page-orders" class="page-b">
+    <h2 style="font-size:1.1rem">Orders</h2>
+    <p style="color:#6b7280;font-size:13px">No orders yet. <a onclick="showPage('form')" style="cursor:pointer;color:#1a56db">Add a product</a> first.</p>
+  </div>
+
+  <script>
+    function showPage(name) {
+      document.getElementById('page-form').style.display = name === 'form' ? '' : 'none';
+      document.getElementById('page-orders').style.display = name === 'orders' ? '' : 'none';
+      // SPA-style navigation (triggers the navigation event in the recorder)
+      history.pushState({}, '', name === 'form' ? '/' : '/orders');
+    }
+
+    function setStatus(type, msg) {
+      const el = document.getElementById('status');
+      el.className = type;
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    document.getElementById('cancel-btn').addEventListener('click', () => {
+      document.getElementById('product-form').reset();
+      document.getElementById('status').style.display = 'none';
+    });
+
+    document.getElementById('product-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('product-name').value.trim();
+      const sku  = document.getElementById('sku').value.trim();
+      const price = parseFloat(document.getElementById('price').value);
+
+      if (!name || !sku) {
+        setStatus('error', 'Product name and SKU are required.');
+        return;
+      }
+
+      setStatus('loading', 'Saving product…');
+
+      try {
+        const resp = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, sku, price })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          setStatus('success', `✓ Saved! Product ID: ${data.id}`);
+        } else {
+          setStatus('error', `Error: ${data.error || 'Unknown error'}`);
+        }
+      } catch (err) {
+        setStatus('error', `Network error: ${err.message}`);
+      }
+    });
+  </script>
+</body>
+</html>

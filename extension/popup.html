@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 260px;
+      padding: 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      color: #1a1a1a;
+      background: #fff;
+    }
+    h1 {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #999; margin-bottom: 10px;
+    }
+
+    /* ── Active tab ────────────────────────────── */
+    #tab-info {
+      display: flex; align-items: flex-start; gap: 7px;
+      margin-bottom: 10px; min-height: 30px;
+    }
+    #tab-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #d1d5db;
+      flex-shrink: 0; margin-top: 4px;
+    }
+    #tab-dot.ready   { background: #276749; }
+    #tab-dot.active  { background: #c53030; animation: pulse 1.2s infinite; }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+    }
+    #tab-details { flex: 1; overflow: hidden; }
+    #tab-host {
+      font-size: 12px; font-weight: 600; color: #1a1a1a;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #tab-profile { font-size: 10px; color: #888; margin-top: 1px; }
+    #tab-profile.warn { color: #d97706; }
+
+    /* ── Status ───────────────────────────────── */
+    #status { font-size: 12px; color: #666; margin-bottom: 8px; min-height: 16px; }
+    #status.recording { color: #c53030; font-weight: 600; }
+    #status.idle      { color: #555; }
+    #status.unavailable { color: #999; }
+    #status.warn       { color: #d97706; font-weight: 600; }
+
+    /* ── Intent ───────────────────────────────── */
+    #intent-wrapper { margin-bottom: 8px; }
+    #intent-wrapper label { display: block; font-size: 10px; color: #888; margin-bottom: 3px; }
+    #intent-input {
+      width: 100%; font-size: 12px; padding: 5px 7px;
+      border: 1px solid #e0e0e0; border-radius: 5px; outline: none; color: #1a1a1a;
+    }
+    #intent-input:focus { border-color: #276749; }
+    #intent-input:disabled { background: #f5f5f5; color: #aaa; }
+
+    /* ── Button ───────────────────────────────── */
+    .btn {
+      display: block; width: 100%; padding: 9px 12px; border: none;
+      border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: background 0.15s; margin-bottom: 0;
+    }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-start { background: #276749; color: #fff; }
+    .btn-start:hover:not(:disabled) { background: #22543d; }
+    .btn-stop  { background: #c53030; color: #fff; }
+    .btn-stop:hover:not(:disabled)  { background: #9b2c2c; }
+    .btn-auth  { background: #f3f4f6; color: #374151; border: 1px solid #e0e0e0; font-size: 12px; padding: 7px 12px; }
+    .btn-auth:hover:not(:disabled) { background: #e5e7eb; }
+
+    /* ── Recent sessions ──────────────────────── */
+    .section-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #ccc; margin: 12px 0 6px;
+    }
+    #recent-list { display: flex; flex-direction: column; gap: 5px; }
+    .s-row {
+      border: 1px solid #f0f0f0; border-radius: 6px;
+      padding: 7px 9px; background: #fafafa;
+    }
+    .s-header {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: 2px;
+    }
+    .s-intent {
+      font-size: 11px; font-weight: 600; color: #1a1a1a;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px;
+    }
+    .s-when { font-size: 10px; color: #bbb; flex-shrink: 0; }
+    .s-meta { font-size: 10px; color: #888; }
+    .s-flag { color: #d97706; }
+    .s-path {
+      font-size: 10px; color: #bbb; margin-top: 3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-family: ui-monospace, monospace; cursor: pointer;
+    }
+    .s-path:hover { color: #555; }
+    .s-path.copied { color: #276749; font-style: normal; }
+    .s-row { position: relative; }
+    .s-remove {
+      position: absolute; top: 5px; right: 6px;
+      background: none; border: none; cursor: pointer;
+      font-size: 13px; color: #ccc; line-height: 1; padding: 0 2px;
+      display: none;
+    }
+    .s-row:hover .s-remove { display: block; }
+    .s-remove:hover { color: #c53030; }
+    #no-sessions { font-size: 11px; color: #ccc; padding: 6px 0; }
+
+    /* ── Shortcuts ───────────────────────────── */
+    #shortcuts {
+      margin: 10px 0 2px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: #f9f9f9;
+      border: 1px solid #f0f0f0;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    #shortcuts.active {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .shortcut-row {
+      display: flex; align-items: center; gap: 7px;
+    }
+    kbd {
+      font-family: ui-monospace, monospace;
+      font-size: 10px; font-weight: 700;
+      color: #374151; background: #fff;
+      border: 1px solid #d1d5db; border-bottom-width: 2px;
+      border-radius: 4px; padding: 2px 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    #shortcuts.active kbd {
+      color: #276749; border-color: #86efac; border-bottom-color: #4ade80;
+    }
+    .shortcut-desc { font-size: 11px; color: #888; }
+    #shortcuts.active .shortcut-desc { color: #276749; font-weight: 500; }
+    .shortcut-labels { font-size: 10px; color: #bbb; margin-top: 3px; padding-left: 1px; }
+    #shortcuts.active .shortcut-labels { color: #86efac; }
+  </style>
+</head>
+<body>
+  <h1>Session Recorder</h1>
+
+  <div id="tab-info">
+    <div id="tab-dot"></div>
+    <div id="tab-details">
+      <div id="tab-host">—</div>
+      <div id="tab-profile"></div>
+    </div>
+  </div>
+
+  <div id="status" class="idle">Ready to record</div>
+
+  <div id="intent-wrapper">
+    <label for="intent-input">What are you testing? (optional)</label>
+    <input type="text" id="intent-input" placeholder="e.g. Verify uppercase SKU save">
+  </div>
+
+  <button class="btn btn-start" id="btn">Start Recording</button>
+  <button class="btn btn-auth" id="btn-auth" style="margin-top:6px">🔑 Save Auth State</button>
+  <div id="auth-status" style="font-size:10px;color:#888;margin-top:4px;min-height:14px;"></div>
+  <button class="btn btn-auth" id="btn-copy-agent" style="margin-top:4px;display:none">📋 Copy for agent</button>
+
+  <div id="shortcuts">
+    <div class="shortcut-row">
+      <kbd id="shortcut-key">Ctrl+Shift+K</kbd>
+      <span class="shortcut-desc" id="shortcut-desc">Flag a moment while recording</span>
+    </div>
+    <div class="shortcut-labels">bug &middot; expected &middot; note</div>
+  </div>
+
+  <div class="section-label" style="margin-top:8px">Recent Sessions <span style="font-weight:400;letter-spacing:0">(last 5)</span></div>
+  <div id="recent-list">
+    <div id="no-sessions">No sessions recorded yet</div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
