@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Session Recorder — Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 40px 24px 60px;
+  }
+
+  /* ── Header ── */
+  .page-header { text-align: center; margin-bottom: 52px; }
+  .page-header h1 {
+    font-size: 2rem; font-weight: 700; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .page-header p { color: #94a3b8; font-size: 1rem; max-width: 560px; margin: 0 auto; }
+
+  /* ── Section labels ── */
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: #64748b; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #1e293b; }
+
+  /* ── Main grid ── */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr 80px 220px 80px 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 0;
+    max-width: 1100px;
+    margin: 0 auto 52px;
+    align-items: start;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-icon { font-size: 18px; }
+
+  .card-extension { border-color: #3b82f6; grid-column: 1; grid-row: 1 / 4; }
+  .card-extension .card-title { color: #60a5fa; }
+  .card-storage { border-color: #8b5cf6; grid-column: 3; grid-row: 1 / 3; }
+  .card-storage .card-title { color: #a78bfa; }
+  .card-skills { grid-column: 5; grid-row: 1 / 4; display: flex; flex-direction: column; gap: 12px; }
+
+  .arrow-col {
+    display: flex; align-items: center; justify-content: center;
+    padding-top: 40px;
+  }
+  .arrow-col-1 { grid-column: 2; grid-row: 1 / 3; }
+  .arrow-col-2 { grid-column: 4; grid-row: 1 / 3; }
+
+  /* ── Event rows ── */
+  .event-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid #1e293b;
+    font-size: 12px;
+  }
+  .event-row:last-child { border-bottom: none; }
+  .event-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 7px;
+    border-radius: 100px; flex-shrink: 0; letter-spacing: 0.04em;
+  }
+  .badge-primary { background: #1d4ed8; color: #bfdbfe; }
+  .badge-detail  { background: #4c1d95; color: #ddd6fe; }
+  .event-name { font-family: ui-monospace, monospace; font-size: 11px; color: #94a3b8; flex: 1; }
+  .event-desc { color: #64748b; font-size: 11px; text-align: right; }
+
+  /* ── File rows ── */
+  .file-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid #0f172a;
+    font-size: 12px;
+  }
+  .file-row:last-child { border-bottom: none; }
+  .file-icon { font-size: 16px; flex-shrink: 0; }
+  .file-name { font-family: ui-monospace, monospace; font-size: 11px; color: #c084fc; }
+  .file-desc { color: #64748b; font-size: 11px; margin-top: 2px; }
+
+  /* ── Skill cards ── */
+  .skill-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+    padding: 16px; flex: 1;
+  }
+  .skill-card-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  }
+  .skill-name {
+    font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700;
+  }
+  .skill-analyzer .skill-name { color: #34d399; }
+  .skill-generator .skill-name { color: #f59e0b; }
+  .skill-sync .skill-name { color: #f472b6; }
+  .skill-analyzer { border-color: #065f46; }
+  .skill-generator { border-color: #78350f; }
+  .skill-sync { border-color: #831843; }
+
+  .skill-step {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 5px 0; font-size: 11px; color: #94a3b8;
+    border-bottom: 1px solid #0f172a;
+  }
+  .skill-step:last-child { border-bottom: none; }
+  .step-num {
+    min-width: 18px; height: 18px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+  }
+  .skill-analyzer .step-num { background: #065f46; color: #6ee7b7; }
+  .skill-generator .step-num { background: #78350f; color: #fcd34d; }
+  .skill-sync .step-num { background: #831843; color: #fbcfe8; }
+
+  .skill-output {
+    margin-top: 10px; padding: 8px; border-radius: 6px;
+    font-size: 11px; font-family: ui-monospace, monospace;
+  }
+  .skill-analyzer .skill-output { background: #022c22; color: #6ee7b7; }
+  .skill-generator .skill-output { background: #1c1007; color: #fcd34d; }
+  .skill-sync .skill-output { background: #1a0011; color: #fbcfe8; }
+
+  /* Auth state one-time capture */
+  .auth-state-card {
+    background: #141008; border: 1px dashed #854d0e;
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .auth-state-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .auth-state-title { font-size: 12px; font-weight: 700; color: #fbbf24; font-family: ui-monospace, monospace; }
+  .auth-state-subtitle { font-size: 10px; color: #78716c; margin-top: 2px; }
+  .auth-state-body { font-size: 11px; color: #92400e; line-height: 1.6; }
+  .auth-state-arrow {
+    text-align: center; font-size: 10px; color: #78716c;
+    padding: 4px 0; margin: -4px 0;
+    display: flex; align-items: center; gap: 6px; justify-content: center;
+  }
+  .auth-state-arrow::before, .auth-state-arrow::after {
+    content: ''; flex: 1; height: 1px; background: #292524;
+  }
+  .no-auth-note {
+    font-size: 9px; color: #374151; text-align: right;
+    font-style: italic; margin-top: 6px;
+  }
+
+  /* ── Arrow SVG ── */
+  .flow-arrow {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: #475569; font-size: 10px; text-align: center;
+  }
+  .arrow-line {
+    width: 2px; height: 60px;
+    background: linear-gradient(to bottom, #334155, #475569);
+  }
+  .arrow-head { font-size: 16px; line-height: 1; }
+  .arrow-label { font-size: 10px; color: #475569; max-width: 70px; text-align: center; }
+
+  /* ── Workflow rows ── */
+  .workflow-block {
+    max-width: 1100px; margin: 0 auto 10px;
+  }
+  .workflow-label {
+    font-size: 11px; font-weight: 700; color: #94a3b8;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .wl-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; flex-shrink: 0;
+  }
+  .wl-1 .wl-num { background: #1d4ed8; color: #bfdbfe; }
+  .wl-2 .wl-num { background: #065f46; color: #6ee7b7; }
+  .wl-3 .wl-num { background: #6d28d9; color: #ddd6fe; }
+  .wl-audience { color: #64748b; font-size: 10px; font-weight: 400; }
+
+  .flow-row {
+    display: flex; align-items: stretch; gap: 0; margin-bottom: 24px;
+  }
+  .flow-step {
+    flex: 1; background: #1e293b; border: 1px solid #334155;
+    border-radius: 10px; padding: 16px 14px; text-align: center;
+  }
+  .flow-step-icon { font-size: 24px; margin-bottom: 6px; }
+  .flow-step-title { font-size: 12px; font-weight: 700; color: #e2e8f0; margin-bottom: 4px; }
+  .flow-step-desc { font-size: 10px; color: #64748b; line-height: 1.5; }
+  .flow-step-tag {
+    display: inline-block; margin-top: 6px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
+    padding: 2px 6px; border-radius: 4px; text-transform: uppercase;
+  }
+  .tag-optional { background: #1e293b; color: #475569; border: 1px solid #334155; }
+  .tag-key { background: #1c1007; color: #d97706; border: 1px solid #78350f; }
+
+  .flow-connector {
+    display: flex; align-items: center; justify-content: center;
+    width: 32px; flex-shrink: 0; color: #334155; font-size: 16px;
+  }
+
+  /* Faded steps for optional */
+  .flow-step.optional {
+    opacity: 0.55; border-style: dashed;
+  }
+
+  /* ── Tier legend ── */
+  .tier-legend {
+    max-width: 1100px; margin: 0 auto 52px;
+    background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+    padding: 20px 24px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  }
+  .tier-block h3 { font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+  .tier-primary h3 { color: #60a5fa; }
+  .tier-detail h3 { color: #a78bfa; }
+  .tier-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tier-chip {
+    font-size: 10px; font-family: ui-monospace, monospace;
+    padding: 3px 8px; border-radius: 100px;
+  }
+  .tier-primary .tier-chip { background: #172554; color: #93c5fd; }
+  .tier-detail .tier-chip { background: #2e1065; color: #c4b5fd; }
+  .tier-desc { font-size: 11px; color: #64748b; margin-bottom: 10px; }
+
+  /* ── Footer ── */
+  .page-footer { text-align: center; color: #334155; font-size: 11px; margin-top: 40px; }
+
+  @media (max-width: 900px) {
+    .arch-grid { grid-template-columns: 1fr; grid-template-rows: auto; }
+    .card-extension, .card-storage, .card-skills,
+    .arrow-col-1, .arrow-col-2 { grid-column: 1; grid-row: auto; }
+    .arrow-col-1, .arrow-col-2 { display: none; }
+    .card-skills { display: grid; grid-template-columns: 1fr; }
+    .flow-row { flex-direction: column; }
+    .flow-connector { transform: rotate(90deg); width: 100%; height: 28px; }
+    .tier-legend { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Session Recorder — Architecture</h1>
+  <p>Record any browser session once. Analyze it, generate Playwright tests, and file engineering issues — all from Claude Code.</p>
+</div>
+
+<!-- ────────────────────────── MAIN ARCH GRID ────────────────────────── -->
+
+<div class="arch-grid">
+
+  <!-- Extension -->
+  <div class="card card-extension">
+    <div class="card-title"><span class="card-icon">🧩</span> Chrome Extension</div>
+
+    <div class="section-label">Records on any website</div>
+    <div class="event-row">
+      <span class="event-badge badge-primary">primary</span>
+      <span class="event-name">click</span>
+      <span class="event-desc">role · name · CSS · screenshot</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-primary">primary</span>
+      <span class="event-name">change</span>
+      <span class="event-desc">field value on blur</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-primary">primary</span>
+      <span class="event-name">submit</span>
+      <span class="event-desc">form submission</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-primary">primary</span>
+      <span class="event-name">navigation</span>
+      <span class="event-desc">URL changes (SPA + full)</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-primary">primary</span>
+      <span class="event-name">network-response</span>
+      <span class="event-desc">URL · status · body · duration</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-primary">primary</span>
+      <span class="event-name">js-error</span>
+      <span class="event-desc">unhandled exceptions</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-primary">primary</span>
+      <span class="event-name">keyboard-escape</span>
+      <span class="event-desc">dismissal/frustration signal</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-detail">detail</span>
+      <span class="event-name">keyboard-nav</span>
+      <span class="event-desc">Tab · Arrow · Enter · Backspace</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-detail">detail</span>
+      <span class="event-name">keyboard-shortcut</span>
+      <span class="event-desc">Ctrl/Cmd+V · Ctrl/Cmd+S …</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-detail">detail</span>
+      <span class="event-name">input-pause</span>
+      <span class="event-desc">600ms typing gap · valueLength</span>
+    </div>
+    <div class="event-row">
+      <span class="event-badge badge-detail">detail</span>
+      <span class="event-name">focus · dom-settled · scroll</span>
+      <span class="event-desc">structural signals</span>
+    </div>
+
+    <div style="margin-top:16px;" class="section-label">Popup features</div>
+    <div style="font-size:11px; color:#64748b; line-height:1.8;">
+      🔑 Save Auth State — one-time click, separate from recording<br>
+      📋 Recent Sessions — last 5 with stats and folder paths<br>
+      🌐 Auto-detects profile from current tab URL<br>
+      📸 Screenshots on every click, checkpoint, Escape
+    </div>
+  </div>
+
+  <!-- Arrow 1 -->
+  <div class="arrow-col arrow-col-1">
+    <div class="flow-arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-head">→</div>
+      <div class="arrow-label">auto-import on Stop</div>
+    </div>
+  </div>
+
+  <!-- Storage -->
+  <div class="card card-storage">
+    <div class="card-title"><span class="card-icon">💾</span> Session Storage</div>
+    <div style="font-size:10px; color:#64748b; font-family:monospace; margin-bottom:14px;">~/Library/Application Support/<br>session-recorder/sessions/</div>
+
+    <div class="file-row">
+      <span class="file-icon">📄</span>
+      <div>
+        <div class="file-name">events.jsonl</div>
+        <div class="file-desc">All events · tier field · screenshotRef links</div>
+      </div>
+    </div>
+    <div class="file-row">
+      <span class="file-icon">🖼</span>
+      <div>
+        <div class="file-name">screenshots/</div>
+        <div class="file-desc">0001.png keyed to event.id</div>
+      </div>
+    </div>
+    <div class="file-row">
+      <span class="file-icon">📋</span>
+      <div>
+        <div class="file-name">meta.json</div>
+        <div class="file-desc">Intent · profile · duration · eventCount</div>
+      </div>
+    </div>
+    <div class="file-row">
+      <span class="file-icon">🌐</span>
+      <div>
+        <div class="file-name">bundle.html</div>
+        <div class="file-desc">Self-contained replay · all screenshots embedded · click to zoom</div>
+      </div>
+    </div>
+    <div class="file-row">
+      <span class="file-icon">📊</span>
+      <div>
+        <div class="file-name">findings/summary.md</div>
+        <div class="file-desc">Claude's analysis · issues · evidence</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Arrow 2 -->
+  <div class="arrow-col arrow-col-2">
+    <div class="flow-arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-head">→</div>
+      <div class="arrow-label">reads sessions</div>
+    </div>
+  </div>
+
+  <!-- Skills -->
+  <div class="card-skills">
+
+    <div class="skill-card skill-analyzer">
+      <div class="skill-card-header">
+        <span style="font-size:18px;">🔍</span>
+        <div>
+          <div class="skill-name">/session-analyzer</div>
+          <div style="font-size:10px; color:#64748b; margin-top:2px;">Analyze · summarize · file issues</div>
+        </div>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">A</span>
+        <span>Reads <strong>primary</strong> events — errors, clicks, network</span>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">B</span>
+        <span>Fetches <strong>detail</strong> events for suspicious windows — iterates until done</span>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">C</span>
+        <span>Builds bundle.html → uploads as GitHub Gist</span>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">D</span>
+        <span>Writes findings/summary.md · files GitHub issues</span>
+      </div>
+      <div class="skill-output">
+        findings/summary.md<br>
+        bundle.html → Gist URL<br>
+        GitHub issues (optional)
+      </div>
+      <div style="font-size:9px; color:#374151; text-align:right; margin-top:6px; font-style:italic;">No auth state required</div>
+    </div>
+
+    <!-- Auth state — separate from session recording, only feeds playwright -->
+    <div class="auth-state-card">
+      <div class="auth-state-header">
+        <span style="font-size:16px;">🔑</span>
+        <div>
+          <div class="auth-state-title">Save Auth State</div>
+          <div class="auth-state-subtitle">One-time click in the extension popup</div>
+        </div>
+      </div>
+      <div class="auth-state-body">
+        Captures cookies (incl. HttpOnly) + localStorage from your current browser session.
+        Saved to <span style="font-family:monospace; font-size:10px; color:#d97706;">auth-states/&lt;domain&gt;.json</span>.
+        <div class="no-auth-note">Not part of session recording · only used for Playwright ↓</div>
+      </div>
+    </div>
+
+    <div class="auth-state-arrow">only feeds</div>
+
+    <div class="skill-card skill-generator">
+      <div class="skill-card-header">
+        <span style="font-size:18px;">🎭</span>
+        <div>
+          <div class="skill-name">/playwright-generator</div>
+          <div style="font-size:10px; color:#64748b; margin-top:2px;">Generate a test from one session</div>
+        </div>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">1</span>
+        <span>Recovers inputs from events AND network payloads</span>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">2</span>
+        <span>Classifies: <strong>entity IDs</strong> vs <strong>test data</strong> (generated fresh)</span>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">3</span>
+        <span>Generates .spec.ts with auth state + waitForResponse</span>
+      </div>
+      <div class="skill-output">
+        const STORE_ID = '...'  ← entity ID<br>
+        const NAME = `Test-${suffix}`  ← data<br>
+        test.use(&#123; storageState &#125;)<br>
+        await waitForResponse(...)
+      </div>
+    </div>
+
+    <div class="skill-card skill-sync">
+      <div class="skill-card-header">
+        <span style="font-size:18px;">🔄</span>
+        <div>
+          <div class="skill-name">/playwright-sync</div>
+          <div style="font-size:10px; color:#64748b; margin-top:2px;">Curate a project's test suite</div>
+        </div>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">1</span>
+        <span>Groups sessions by feature URL</span>
+      </div>
+      <div class="skill-step">
+        <span class="step-num">2</span>
+        <span>For each: <strong>Replace</strong> outdated · <strong>Add</strong> new · <strong>Skip</strong></span>
+      </div>
+      <div class="skill-output">
+        tests/generated/*.spec.ts<br>
+        Never overwrites edited tests
+      </div>
+      <div style="font-size:9px; color:#374151; text-align:right; margin-top:6px; font-style:italic;">No auth state required</div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ────────────────────────── THREE WORKFLOWS ────────────────────────── -->
+
+<div class="section-label" style="max-width:1100px; margin: 0 auto 20px;">Workflows</div>
+
+<!-- Workflow 1 -->
+<div class="workflow-block">
+  <div class="workflow-label wl-1">
+    <span class="wl-num">1</span>
+    Prototype &amp; Fix
+    <span class="wl-audience">— PM or Developer iterating locally</span>
+  </div>
+  <div class="flow-row">
+    <div class="flow-step">
+      <div class="flow-step-icon">🖥</div>
+      <div class="flow-step-title">Open Prototype</div>
+      <div class="flow-step-desc">localhost, any port or framework.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">⏺</div>
+      <div class="flow-step-title">Record</div>
+      <div class="flow-step-desc">Start → do the flow → Stop. Auto-imports in seconds.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">🔍</div>
+      <div class="flow-step-title">Analyze</div>
+      <div class="flow-step-desc">Run <code style="font-size:10px;">/session-analyzer</code>. Claude identifies what broke and why.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">🛠</div>
+      <div class="flow-step-title">Fix in Claude Code</div>
+      <div class="flow-step-desc">Claude has the evidence — edit code, re-record to verify.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">✅</div>
+      <div class="flow-step-title">Done</div>
+      <div class="flow-step-desc">Fast iteration. No manual write-ups.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Workflow 2 -->
+<div class="workflow-block">
+  <div class="workflow-label wl-2">
+    <span class="wl-num">2</span>
+    Record, Fix, Ship
+    <span class="wl-audience">— Developer with code access</span>
+  </div>
+  <div class="flow-row">
+    <div class="flow-step">
+      <div class="flow-step-icon">⏺</div>
+      <div class="flow-step-title">Record</div>
+      <div class="flow-step-desc">Capture the broken behaviour on dev or staging.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">🔍</div>
+      <div class="flow-step-title">Analyze</div>
+      <div class="flow-step-desc">Exact errors, HTTP failures, element selectors.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">🛠</div>
+      <div class="flow-step-title">Fix the Code</div>
+      <div class="flow-step-desc">Claude implements the fix with full session context.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step optional">
+      <div class="flow-step-icon">🎭</div>
+      <div class="flow-step-title">Generate Test</div>
+      <div class="flow-step-desc">Run <code style="font-size:10px;">/playwright-generator</code> for a regression test.</div>
+      <div><span class="flow-step-tag tag-optional">optional</span></div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">📤</div>
+      <div class="flow-step-title">Push PR</div>
+      <div class="flow-step-desc">Session becomes evidence in the PR description.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Workflow 3 -->
+<div class="workflow-block">
+  <div class="workflow-label wl-3">
+    <span class="wl-num">3</span>
+    Production Bug Report
+    <span class="wl-audience">— PM or Tester on live environment</span>
+  </div>
+  <div class="flow-row">
+    <div class="flow-step optional">
+      <div class="flow-step-icon">🔑</div>
+      <div class="flow-step-title">Save Auth</div>
+      <div class="flow-step-desc">Only if you want a local Playwright test later.</div>
+      <div><span class="flow-step-tag tag-optional">optional</span></div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">⏺</div>
+      <div class="flow-step-title">Record the Bug</div>
+      <div class="flow-step-desc">Press <strong>Ctrl+Shift+K</strong> at the exact moment of the issue.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">🔍</div>
+      <div class="flow-step-title">Analyze</div>
+      <div class="flow-step-desc">summary.md + bundle.html Gist + GitHub issue drafted.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step">
+      <div class="flow-step-icon">📤</div>
+      <div class="flow-step-title">File Issue</div>
+      <div class="flow-step-desc">Share Gist link + issue with engineering. Done.</div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-step optional">
+      <div class="flow-step-icon">🎭</div>
+      <div class="flow-step-title">Regression Test</div>
+      <div class="flow-step-desc">Run <code style="font-size:10px;">/playwright-generator</code> to verify the fix later.</div>
+      <div><span class="flow-step-tag tag-optional">optional</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────────────────────── TIER LEGEND ────────────────────────── -->
+
+<div class="section-label" style="max-width:1100px; margin: 12px auto 12px;">Two-level event analysis</div>
+<div class="tier-legend">
+  <div class="tier-block tier-primary">
+    <h3>Primary tier — analyzed first</h3>
+    <p class="tier-desc">Goes into the initial analysis prompt. Small, focused, high signal.</p>
+    <div class="tier-chips">
+      <span class="tier-chip">click</span>
+      <span class="tier-chip">change</span>
+      <span class="tier-chip">submit</span>
+      <span class="tier-chip">navigation</span>
+      <span class="tier-chip">network-response</span>
+      <span class="tier-chip">js-error</span>
+      <span class="tier-chip">checkpoint</span>
+      <span class="tier-chip">keyboard-escape</span>
+      <span class="tier-chip">keyboard-shortcut (save/undo)</span>
+      <span class="tier-chip">session-start/end</span>
+    </div>
+  </div>
+  <div class="tier-block tier-detail">
+    <h3>Detail tier — fetched on demand</h3>
+    <p class="tier-desc">Captured but not in the initial prompt. Retrieved for specific time windows when primary analysis spots a suspicious pattern. Iterates until no new signals.</p>
+    <div class="tier-chips">
+      <span class="tier-chip">keyboard-nav (Tab · Arrow)</span>
+      <span class="tier-chip">keyboard-shortcut (paste/copy)</span>
+      <span class="tier-chip">input-pause</span>
+      <span class="tier-chip">focus</span>
+      <span class="tier-chip">dom-settled</span>
+      <span class="tier-chip">network-idle</span>
+      <span class="tier-chip">transition-end</span>
+      <span class="tier-chip">scroll</span>
+    </div>
+  </div>
+</div>
+
+<div class="page-footer">
+  Session Recorder · <a href="https://github.com/mugenjoka1234/chrome-session-recordor-for-ai-tools" style="color:#475569;">mugenjoka1234/chrome-session-recordor-for-ai-tools</a>
+</div>
+
+</body>
+</html>

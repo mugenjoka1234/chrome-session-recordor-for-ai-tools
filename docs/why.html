@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Session Recorder — Why It Exists</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 40px 24px 80px;
+  }
+
+  .page-header { text-align: center; margin-bottom: 56px; max-width: 700px; margin-left: auto; margin-right: auto; }
+  .page-header h1 {
+    font-size: 2rem; font-weight: 700; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 14px; line-height: 1.2;
+  }
+  .page-header p { color: #94a3b8; font-size: 1rem; line-height: 1.7; }
+
+  .section { max-width: 1100px; margin: 0 auto 56px; }
+
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: #64748b; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #1e293b; }
+
+  /* ── Two-part framing ── */
+  .parts-row {
+    display: grid; grid-template-columns: 1fr 60px 1fr; gap: 0;
+    align-items: start;
+  }
+  .part-card {
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 14px; padding: 24px;
+  }
+  .part-1 { border-color: #2563eb; }
+  .part-2 { border-color: #065f46; }
+  .part-icon { font-size: 30px; margin-bottom: 12px; }
+  .part-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .part-1 .part-label { color: #60a5fa; }
+  .part-2 .part-label { color: #34d399; }
+  .part-title { font-size: 16px; font-weight: 700; color: #f1f5f9; margin-bottom: 10px; }
+  .part-desc { font-size: 12px; color: #94a3b8; line-height: 1.7; }
+  .part-note {
+    margin-top: 14px; padding: 10px 12px; border-radius: 6px;
+    font-size: 11px; line-height: 1.6;
+  }
+  .part-1 .part-note { background: #0f1e3d; color: #7dd3fc; border-left: 2px solid #2563eb; }
+  .part-2 .part-note { background: #022c22; color: #6ee7b7; border-left: 2px solid #065f46; }
+
+  .parts-connector {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding-top: 60px; gap: 6px;
+  }
+  .connector-line { width: 1px; height: 30px; background: #334155; }
+  .connector-arrow { color: #475569; font-size: 18px; }
+  .connector-label { font-size: 9px; color: #475569; text-align: center; writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* ── Debugging comparison ── */
+  .compare-table {
+    width: 100%; border-collapse: separate; border-spacing: 0;
+    border-radius: 12px; overflow: hidden;
+  }
+  .compare-table th {
+    padding: 13px 16px; font-size: 11px; font-weight: 700;
+    text-align: left; border-bottom: 1px solid #1e293b;
+    background: #1e293b;
+  }
+  .compare-table th:first-child { width: 210px; font-size: 10px; color: #475569; }
+  .compare-table td {
+    padding: 11px 16px; font-size: 11px; vertical-align: top;
+    border-bottom: 1px solid #1a1a2e; line-height: 1.6;
+  }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tbody tr:nth-child(even) td { background: #111827; }
+  .compare-table tbody tr:nth-child(odd) td { background: #0f1117; }
+  .th-screen { color: #f59e0b; }
+  .th-dev    { color: #a78bfa; }
+  .th-jira   { color: #60a5fa; }
+  .th-sr     { color: #34d399; background: #051a0e !important; }
+  .col-sr    { background: #051a0e !important; }
+  .col-sr-alt { background: #071d10 !important; }
+  .yes  { color: #34d399; font-weight: 600; }
+  .no   { color: #ef4444; }
+  .part { color: #f59e0b; }
+
+  /* ── Workflow before/after ── */
+  .workflow-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .workflow-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; overflow: hidden; }
+  .wf-header { padding: 16px; }
+  .pm-h  { background: #130f1e; border-bottom: 1px solid #4c1d95; }
+  .eng-h { background: #0f1e17; border-bottom: 1px solid #065f46; }
+  .em-h  { background: #1c0f0a; border-bottom: 1px solid #9a3412; }
+  .wf-icon { font-size: 26px; margin-bottom: 8px; }
+  .wf-title { font-size: 14px; font-weight: 700; color: #f1f5f9; margin-bottom: 3px; }
+  .wf-role { font-size: 10px; color: #64748b; }
+
+  .wf-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+  .before-block, .after-block { border-radius: 8px; padding: 12px 14px; }
+  .before-block { background: #0f1117; border: 1px solid #1e293b; }
+  .after-block  { background: #071710; border: 1px solid #134e2e; }
+  .block-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .before-block .block-label { color: #475569; }
+  .after-block  .block-label { color: #059669; }
+  .block-steps { list-style: none; }
+  .block-steps li {
+    font-size: 11px; padding: 4px 0; border-bottom: 1px solid;
+    display: flex; gap: 8px; align-items: flex-start; line-height: 1.5;
+  }
+  .block-steps li:last-child { border-bottom: none; }
+  .before-block .block-steps li { border-color: #1e293b; color: #64748b; }
+  .after-block  .block-steps li { border-color: #0f2e1e; color: #86efac; }
+  .step-num {
+    font-size: 9px; font-weight: 700; min-width: 16px; height: 16px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .before-block .step-num { background: #1e293b; color: #475569; }
+  .after-block  .step-num { background: #134e2e; color: #6ee7b7; }
+
+  .time-delta {
+    text-align: center; font-size: 10px; padding: 8px;
+    border-radius: 6px; font-weight: 700;
+  }
+  .pm-h  ~ .wf-body .time-delta { background: #1a0d2e; color: #c4b5fd; }
+  .eng-h ~ .wf-body .time-delta { background: #0a1e12; color: #6ee7b7; }
+  .em-h  ~ .wf-body .time-delta { background: #1c0f09; color: #fca5a5; }
+
+  /* ── Test automation section ── */
+  .test-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .test-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; }
+  .test-card-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .pw-card .test-card-title { color: #60a5fa; }
+  .sr-card .test-card-title { color: #34d399; }
+  .pw-card { border-color: #1d4ed8; }
+  .sr-card { border-color: #065f46; }
+  .test-row {
+    display: flex; gap: 8px; padding: 6px 0; font-size: 11px;
+    border-bottom: 1px solid #1e293b; align-items: flex-start; color: #94a3b8;
+  }
+  .test-row:last-child { border-bottom: none; }
+  .tr-icon { flex-shrink: 0; margin-top: 1px; }
+
+  /* ── Honest summary ── */
+  .honest-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .honest-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px; }
+  .honest-title { font-size: 12px; font-weight: 700; color: #e2e8f0; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .honest-point { font-size: 11px; color: #64748b; padding: 5px 0; border-bottom: 1px solid #1e293b; line-height: 1.5; }
+  .honest-point:last-child { border-bottom: none; }
+  .honest-point strong { color: #94a3b8; }
+
+  /* ── Footer ── */
+  .page-footer { text-align: center; color: #334155; font-size: 11px; margin-top: 40px; }
+  .page-footer a { color: #475569; }
+
+  @media (max-width: 900px) {
+    .parts-row { grid-template-columns: 1fr; }
+    .parts-connector { display: none; }
+    .workflow-grid, .test-grid, .honest-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Why Session Recorder?</h1>
+  <p>Session Recorder has two distinct jobs. Understanding which job is which matters — they serve different needs, and confusing them makes both harder to explain.</p>
+</div>
+
+<!-- ──────────────── THE TWO PARTS ──────────────── -->
+
+<div class="section">
+  <div class="section-label">Two distinct capabilities</div>
+  <div class="parts-row">
+
+    <div class="part-card part-1">
+      <div class="part-icon">🔍</div>
+      <div class="part-label">Part 1 · Primary purpose</div>
+      <div class="part-title">Session debugging — capturing what really happened</div>
+      <div class="part-desc">
+        When a PM, tester, or developer encounters a bug, they need to communicate it in enough detail that an engineer can reproduce and fix it — without a back-and-forth that takes days. Screen recordings show the visual surface but miss the network error, the keyboard sequence, and the DOM state. DevTools captures all of that, but DevTools state requires manual export before navigating or closing, and the output requires a developer to interpret.
+        <br><br>
+        Session Recorder captures the full picture — every click, form change, network request and response, keyboard navigation, and error — in a structured format that persists automatically and is ready for AI analysis.
+      </div>
+      <div class="part-note">
+        <strong>Comparable to:</strong> Screen recording + Chrome DevTools + a structured bug report — combined into one workflow that anyone can run, not just developers.
+      </div>
+    </div>
+
+    <div class="parts-connector">
+      <div class="connector-line"></div>
+      <div class="connector-arrow">↓</div>
+      <div class="connector-label">enables</div>
+      <div class="connector-arrow">↓</div>
+      <div class="connector-line"></div>
+    </div>
+
+    <div class="part-card part-2">
+      <div class="part-icon">🎭</div>
+      <div class="part-label">Part 2 · Enabled by Part 1</div>
+      <div class="part-title">Realistic test automation — tests from real behaviour</div>
+      <div class="part-desc">
+        Because you already have the session, you can generate a Playwright test from it. The difference from writing a test manually is significant: a manually-written test covers the intended path. A session-generated test covers the path that <em>actually broke</em> — with the exact inputs, the exact entity IDs, and the auth state already captured.
+        <br><br>
+        This is not a replacement for a Playwright test suite. It is a way to seed that suite with tests that came from real user interactions — particularly bugs that were found in production and need regression coverage.
+      </div>
+      <div class="part-note">
+        <strong>Comparable to:</strong> Writing a Playwright test manually — but starting from a recorded session instead of from memory or a spec doc.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ──────────────── DEBUGGING COMPARISON ──────────────── -->
+
+<div class="section">
+  <div class="section-label">Part 1 — how Session Recorder compares to other debugging tools</div>
+  <p style="font-size:12px; color:#64748b; margin-bottom:20px; max-width:800px;">These are tools people currently use to document and communicate bugs. The question is how much context each one gives an engineer receiving the report.</p>
+
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th>What the engineer receives</th>
+        <th class="th-screen">Screen<br>Recording (Loom)</th>
+        <th class="th-dev">Chrome DevTools<br>(manual export)</th>
+        <th class="th-jira">Manual Jira ticket<br>+ screenshots</th>
+        <th class="th-sr">Session Recorder<br>+ /session-analyzer ✦</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Visual sequence of what the user did</td>
+        <td class="yes">✓ video</td>
+        <td class="part">Partial — DevTools Recorder and Performance timeline exist but require developer setup</td>
+        <td class="part">Screenshots only</td>
+        <td class="yes col-sr">✓ bundle.html replay</td>
+      </tr>
+      <tr>
+        <td>Network request URL + HTTP status</td>
+        <td class="no">✗</td>
+        <td class="part">If exported manually</td>
+        <td class="no">✗</td>
+        <td class="yes col-sr-alt">✓ all requests captured</td>
+      </tr>
+      <tr>
+        <td>Request and response body</td>
+        <td class="no">✗</td>
+        <td class="part">If captured and exported</td>
+        <td class="no">✗</td>
+        <td class="yes col-sr">✓ full body, redacted sensitives</td>
+      </tr>
+      <tr>
+        <td>JavaScript error with stack trace</td>
+        <td class="no">✗</td>
+        <td class="part">If console was open</td>
+        <td class="no">✗</td>
+        <td class="yes col-sr-alt">✓ message · file · line number</td>
+      </tr>
+      <tr>
+        <td>Keyboard navigation sequence</td>
+        <td class="part">Video, hard to read</td>
+        <td class="no">✗</td>
+        <td class="no">✗</td>
+        <td class="yes col-sr">✓ Tab · Arrow · Ctrl+V recorded</td>
+      </tr>
+      <tr>
+        <td>Persists after closing the tab</td>
+        <td class="yes">✓ video file</td>
+        <td class="no">✗</td>
+        <td class="yes">✓ ticket</td>
+        <td class="yes col-sr-alt">✓ auto-saved to disk on Stop</td>
+      </tr>
+      <tr>
+        <td>Non-technical person can produce it</td>
+        <td class="yes">✓</td>
+        <td class="no">✗ technical</td>
+        <td class="yes">✓</td>
+        <td class="yes col-sr">✓ one click to record</td>
+      </tr>
+      <tr>
+        <td>AI-generated plain-English summary</td>
+        <td class="no">✗</td>
+        <td class="no">✗</td>
+        <td class="no">✗</td>
+        <td class="yes col-sr-alt">✓ /session-analyzer</td>
+      </tr>
+      <tr>
+        <td>Produces structured GitHub / Jira issues</td>
+        <td class="no">✗</td>
+        <td class="no">✗</td>
+        <td class="part">Manual write-up</td>
+        <td class="yes col-sr">✓ GitHub issues or Jira tickets (via MCP)</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ──────────────── WORKFLOW BEFORE / AFTER ──────────────── -->
+
+<div class="section">
+  <div class="section-label">How the workflow changes — before and after</div>
+  <div class="workflow-grid">
+
+    <!-- PM -->
+    <div class="workflow-card">
+      <div class="wf-header pm-h">
+        <div class="wf-icon">👩‍💼</div>
+        <div class="wf-title">Product Manager</div>
+        <div class="wf-role">Testing features · reporting bugs</div>
+      </div>
+      <div class="wf-body">
+        <div class="before-block">
+          <div class="block-label">⬜ Before</div>
+          <ul class="block-steps">
+            <li><span class="step-num">1</span>Record a Loom of the bug</li>
+            <li><span class="step-num">2</span>Write up a Jira ticket from memory</li>
+            <li><span class="step-num">3</span>Add screenshots manually</li>
+            <li><span class="step-num">4</span>Engineering asks follow-up questions</li>
+            <li><span class="step-num">5</span>Multiple rounds of clarification</li>
+          </ul>
+        </div>
+        <div class="after-block">
+          <div class="block-label">✦ After</div>
+          <ul class="block-steps">
+            <li><span class="step-num">1</span>Record the session (Stop = auto-saved)</li>
+            <li><span class="step-num">2</span>Run /session-analyzer in Claude Code</li>
+            <li><span class="step-num">3</span>Review and confirm findings</li>
+            <li><span class="step-num">4</span>Share the Gist link + file issue (GitHub or Jira if MCP configured)</li>
+          </ul>
+        </div>
+        <div class="time-delta">Engineering gets network errors, error messages, and screenshots in one link — significantly fewer follow-up questions for network-visible failures</div>
+      </div>
+    </div>
+
+    <!-- Engineer -->
+    <div class="workflow-card">
+      <div class="wf-header eng-h">
+        <div class="wf-icon">👨‍💻</div>
+        <div class="wf-title">Developer / Engineer</div>
+        <div class="wf-role">Debugging · fixing · shipping</div>
+      </div>
+      <div class="wf-body">
+        <div class="before-block">
+          <div class="block-label">⬜ Before</div>
+          <ul class="block-steps">
+            <li><span class="step-num">1</span>Open DevTools, try to reproduce</li>
+            <li><span class="step-num">2</span>Manually watch network calls</li>
+            <li><span class="step-num">3</span>Close tab, lose all context</li>
+            <li><span class="step-num">4</span>Write a test manually from memory</li>
+            <li><span class="step-num">5</span>Hope the test actually covers the bug</li>
+          </ul>
+        </div>
+        <div class="after-block">
+          <div class="block-label">✦ After</div>
+          <ul class="block-steps">
+            <li><span class="step-num">1</span>Record while reproducing the bug</li>
+            <li><span class="step-num">2</span>Run /session-analyzer — session surfaces the HTTP error or JS failure directly</li>
+            <li><span class="step-num">3</span>Fix the code with full context</li>
+            <li><span class="step-num">4</span>Run /playwright-generator — test comes from the real failing flow</li>
+          </ul>
+        </div>
+        <div class="time-delta">Debugging context persists; the test comes from the actual failure path, not an approximation</div>
+      </div>
+    </div>
+
+    <!-- EM -->
+    <div class="workflow-card">
+      <div class="wf-header em-h">
+        <div class="wf-icon">📊</div>
+        <div class="wf-title">Engineering Manager</div>
+        <div class="wf-role">Triaging · prioritising · delegating</div>
+      </div>
+      <div class="wf-body">
+        <div class="before-block">
+          <div class="block-label">⬜ Before</div>
+          <ul class="block-steps">
+            <li><span class="step-num">1</span>Receive a vague Jira ticket</li>
+            <li><span class="step-num">2</span>Spend ticket grooming asking for more context</li>
+            <li><span class="step-num">3</span>Can't assess severity or effort without the actual error</li>
+            <li><span class="step-num">4</span>Assign blind, engineer goes back and forth with PM</li>
+          </ul>
+        </div>
+        <div class="after-block">
+          <div class="block-label">✦ After</div>
+          <ul class="block-steps">
+            <li><span class="step-num">1</span>Receive a structured issue with HTTP status, error message, and Gist</li>
+            <li><span class="step-num">2</span>Severity is visible from the network error type</li>
+            <li><span class="step-num">3</span>Assign to the right engineer with complete context</li>
+            <li><span class="step-num">4</span>A draft regression test scaffold is attached, ready for engineer review</li>
+          </ul>
+        </div>
+        <div class="time-delta">Ticket quality is consistent; grooming is about priority, not missing information</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ──────────────── TEST AUTOMATION SECTION ──────────────── -->
+
+<div class="section">
+  <div class="section-label">Part 2 — how session-generated tests differ from manually written tests</div>
+  <p style="font-size:12px; color:#64748b; margin-bottom:20px; max-width:800px;">Playwright is a mature, excellent test framework. Session Recorder does not replace it — it gives you a different starting point for writing tests: a real user's session instead of a spec document.</p>
+
+  <div class="test-grid">
+
+    <div class="test-card pw-card">
+      <div class="test-card-title"><span style="font-size:18px;">✍️</span> Manually written Playwright test</div>
+      <div class="test-row"><span class="tr-icon">→</span>Written before or after finding a bug, from memory or a spec</div>
+      <div class="test-row"><span class="tr-icon">→</span>Covers the <strong>intended</strong> user path — what the engineer expected to happen</div>
+      <div class="test-row"><span class="tr-icon">→</span>Auth handled manually — usually environment variables or a login step in beforeEach</div>
+      <div class="test-row"><span class="tr-icon">→</span>Input values are invented — test data the engineer made up, not what caused the failure</div>
+      <div class="test-row"><span class="tr-icon">→</span>Strong: CI integration, parameterisation, complex assertions, team maintenance</div>
+    </div>
+
+    <div class="test-card sr-card">
+      <div class="test-card-title"><span style="font-size:18px;">📹</span> Session Recorder generated test</div>
+      <div class="test-row"><span class="tr-icon">→</span>Generated from a real session — the exact flow that exposed the bug</div>
+      <div class="test-row"><span class="tr-icon">→</span>Covers the <strong>actual</strong> user path — what the tester did, including unexpected interactions</div>
+      <div class="test-row"><span class="tr-icon">→</span>Auth captured via "Save Auth State" — browser storage and session cookies captured, one-time setup</div>
+      <div class="test-row"><span class="tr-icon">→</span>Input values recovered from events and network payloads — the real data that triggered the issue</div>
+      <div class="test-row"><span class="tr-icon">→</span>Strong: test comes from a real failure path, requires no test-writing expertise to initiate</div>
+    </div>
+
+  </div>
+
+  <div style="margin-top:16px; background:#1e293b; border:1px solid #334155; border-radius:10px; padding:16px 20px; font-size:12px; color:#94a3b8; line-height:1.7;">
+    <strong style="color:#e2e8f0;">The right mental model:</strong> Session Recorder doesn't write your test suite for you. It writes the <em>first draft</em> of a regression test for a specific bug — using real inputs, real auth, and the real path that broke. An engineer will often refine it. The value is that the starting point is a real failure, not a guess.
+  </div>
+</div>
+
+<!-- ──────────────── HONEST LIMITS ──────────────── -->
+
+<div class="section">
+  <div class="section-label">What it doesn't do</div>
+  <div class="honest-grid">
+
+    <div class="honest-card">
+      <div class="honest-title">🔬 Not a full analytics platform</div>
+      <div class="honest-point">FullStory, Heap, and Hotjar observe thousands of <strong>real users at scale</strong> — funnel analysis, rage-click heatmaps, session replay for production. Session Recorder is for <strong>controlled testing sessions</strong> by PMs and developers, not passive production monitoring.</div>
+      <div class="honest-point">Use both: analytics tools find <strong>where</strong> users struggle at scale; Session Recorder documents <strong>exactly what happened</strong> in a specific session.</div>
+    </div>
+
+    <div class="honest-card">
+      <div class="honest-title">🤖 AI surfaces signals, not guarantees</div>
+      <div class="honest-point"><code style="font-size:10px;">/session-analyzer</code> reads the session and <strong>surfaces correlated signals</strong> — HTTP status codes, JS error messages, and the sequence of user actions — that help an engineer locate the root cause. It does not guarantee root cause identification — complex bugs may require an engineer to dig further.</div>
+      <div class="honest-point">What it reliably does: surfaces the HTTP status, error message, and element that were involved — which is usually enough to assign the bug to the right person.</div>
+    </div>
+
+    <div class="honest-card">
+      <div class="honest-title">🛠 Generated tests need review</div>
+      <div class="honest-point">Generated Playwright tests are a <strong>starting point</strong>, not a finished product. Locators may be brittle if the app lacks accessible names. Complex flows may need intermediate assertions added. Generated test data may need realistic values.</div>
+      <div class="honest-point">An engineer familiar with the codebase will typically spend 30 minutes to several hours refining a generated test before adding it to CI, depending on locator quality and app complexity.</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="page-footer">
+  Session Recorder · <a href="architecture.html">Architecture diagram</a> · <a href="https://github.com/mugenjoka1234/chrome-session-recordor-for-ai-tools">GitHub</a>
+</div>
+
+</body>
+</html>
