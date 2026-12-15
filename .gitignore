@@ -1,0 +1,34 @@
+node_modules/
+# dist/ is intentionally committed so non-technical users can load the
+# extension directly from the repo without running a build step.
+# Run `node scripts/build-extension.js` after source changes to rebuild.
+*.log
+.DS_Store
+
+# Local profile state — personal, not shared
+profiles/active.json
+
+# Runtime source state — written by `srec source`, not shared
+state/
+
+# Never commit session recordings (stored in OS app-data path anyway)
+sessions/
+
+# Playwright test artifacts — Chrome profile + temp files
+test/.chrome-profile/
+test/.tmp/
+test-results/
+playwright-report/
+
+# Playwright MCP debug snapshots (console/page dumps) and one-off screenshots
+.playwright-mcp/
+bundle-latest.png
+
+# Native host log
+native-host/host.log
+# Keep the private key out of git
+/tmp/ext_key.pem
+
+# skill-creator benchmark run dumps (raw benchmark workspaces are not committed)
+*-workspace/
+
