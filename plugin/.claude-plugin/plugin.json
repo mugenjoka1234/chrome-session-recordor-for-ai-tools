@@ -1,0 +1,15 @@
+{
+  "name": "session-recorder",
+  "version": "0.1.0",
+  "description": "Analyze browser sessions recorded with Session Recorder \u2014 reads events, screenshots, and network calls to identify UX issues and defects, generate Playwright tests, and produce structured issue summaries for engineering handoff.",
+  "author": {
+    "name": "Pranay Narain Agrawal"
+  },
+  "keywords": [
+    "session-recording",
+    "ux-analysis",
+    "issue-filing",
+    "browser-testing",
+    "qa"
+  ]
+}
